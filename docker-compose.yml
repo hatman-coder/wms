@@ -1,0 +1,68 @@
+# Warehouse management — Oracle + Django API + React frontend
+#
+# Setup:
+#   cp backend/config.yml.example backend/config.yml   # edit secrets
+#   docker compose up --build
+#
+# Oracle APP_USER / passwords below must match backend/config.yml
+# (oracle.user, oracle.password).
+#
+# URLs:
+#   Frontend  http://localhost:3000
+#   Backend   http://localhost:5000
+#   Oracle    localhost:1521 (service FREEPDB1)
+
+services:
+  oracle:
+    image: gvenzl/oracle-free:23-slim
+    ports:
+      - "1521:1521"
+    environment:
+      # SYS password — first Oracle container init only
+      ORACLE_PASSWORD: ChangeMeSys_123
+      # Must match oracle.user / oracle.password in config.yml
+      APP_USER: warehouse_app
+      APP_USER_PASSWORD: ChangeMeApp_123
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 15s
+      timeout: 5s
+      retries: 40
+      start_period: 120s
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+
+  backend:
+    build: ./backend
+    ports:
+      - "5000:5000"
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.local
+      # In-compose hostname (overrides config.yml connection_string)
+      ORACLE_CONNECTION_STRING: oracle:1521/FREEPDB1
+    volumes:
+      - ./backend:/app
+      - /app/venv
+    depends_on:
+      oracle:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      WATCHPACK_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"
+      # setupProxy.js → Django service on the compose network
+      REACT_APP_PROXY_TARGET: http://backend:5000
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+
+volumes:
+  oracle-data:
