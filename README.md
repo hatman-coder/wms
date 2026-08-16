@@ -149,14 +149,3 @@ docker compose down           # stop
 docker compose down -v        # stop and remove Oracle data
 ```
 
-## Git
-
-Single repo — root `.gitignore` covers both projects. Do not commit:
-
-- `backend/config.yml`
-- `backend/venv/`, `frontend/node_modules/`
-- `backend/media/`, `backend/staticfiles/`, `frontend/build/`
-
-## License
-
-Private / internal — add license terms as needed.
